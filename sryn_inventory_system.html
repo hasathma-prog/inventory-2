@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRYN CLOTH | Inventory Management System</title>
+    
+    <script>
+        // Prevent Flash of Unstyled Content (FOUC)
+        if (localStorage.getItem('sryn_theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+        } else {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for stock analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        theme: {
+                            base: 'rgb(var(--bg-main) / <alpha-value>)',
+                            card: 'rgb(var(--bg-card) / <alpha-value>)',
+                            border: 'rgb(var(--color-border) / <alpha-value>)',
+                            text: 'rgb(var(--text-main) / <alpha-value>)',
+                            muted: 'rgb(var(--text-muted) / <alpha-value>)',
+                            accent: 'rgb(var(--bg-accent) / <alpha-value>)',
+                            'accent-fg': 'rgb(var(--text-accent) / <alpha-value>)',
+                            input: 'rgb(var(--bg-input) / <alpha-value>)',
+                            'input-border': 'rgb(var(--border-input) / <alpha-value>)',
+                            hover: 'rgb(var(--bg-hover) / <alpha-value>)'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            /* Light Mode Variables */
+            --bg-main: 248 250 252;      /* slate-50 */
+            --bg-card: 255 255 255;      /* white */
+            --color-border: 226 232 240; /* slate-200 */
+            --text-main: 15 23 42;       /* slate-900 */
+            --text-muted: 100 116 139;   /* slate-500 */
+            --bg-accent: 15 23 42;       /* slate-900 */
+            --text-accent: 248 250 252;  /* slate-50 */
+            --bg-input: 241 245 249;     /* slate-100 */
+            --border-input: 203 213 225; /* slate-300 */
+            --bg-hover: 241 245 249;     /* slate-100 */
+        }
+        .dark {
+            /* Dark Mode Variables */
+            --bg-main: 9 9 11;           /* brand-black */
+            --bg-card: 18 18 21;         /* custom dark */
+            --color-border: 39 39 42;    /* border */
+            --text-main: 244 244 245;    /* text-white */
+            --text-muted: 161 161 170;   /* muted */
+            --bg-accent: 255 255 255;    /* white */
+            --text-accent: 0 0 0;        /* black */
+            --bg-input: 23 23 23;        /* neutral-900 */
+            --border-input: 38 38 38;    /* neutral-800 */
+            --bg-hover: 39 39 42;        /* zinc-800 */
+        }
+
+        /* Custom scrollbar matching theme */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgb(var(--bg-main));
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgb(var(--color-border));
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgb(var(--text-muted));
+        }
+        
+        /* Custom Chrome numeric input styling */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-theme-base text-theme-text min-h-screen font-sans flex flex-col antialiased selection:bg-theme-accent selection:text-theme-accent-fg transition-colors duration-300">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-theme-border bg-theme-base/90 backdrop-blur sticky top-0 z-40 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2 sm:space-x-4 min-w-0">
+                <div class="h-8 w-8 sm:h-10 sm:w-10 bg-theme-accent text-theme-accent-fg flex items-center justify-center font-black text-base sm:text-xl tracking-tighter rounded-sm flex-shrink-0 transition-colors duration-300">
+                    SRYN
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-xl font-bold tracking-wider sm:tracking-widest truncate uppercase">SRYN CLOTH</h1>
+                    <p class="text-[10px] sm:text-xs text-theme-muted tracking-wider uppercase font-mono truncate transition-colors duration-300">Command Center</p>
+                </div>
+            </div>
+
+            <!-- Desktop Tab Buttons -->
+            <nav class="hidden md:flex space-x-1 bg-theme-card p-1 rounded-lg border border-theme-border transition-colors duration-300">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-md transition-all flex items-center gap-2 bg-theme-accent text-theme-accent-fg">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button onclick="switchTab('master')" id="nav-master" class="nav-btn px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-md text-theme-muted hover:text-theme-text transition-all flex items-center gap-2">
+                    <i data-lucide="table" class="w-4 h-4"></i> Master Matrix
+                </button>
+                <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-md text-theme-muted hover:text-theme-text transition-all flex items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Stock Analytics
+                </button>
+                <button onclick="switchTab('manage')" id="nav-manage" class="nav-btn px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-md text-theme-muted hover:text-theme-text transition-all flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Catalog Config
+                </button>
+            </nav>
+
+            <div class="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+                <!-- Theme Toggle Button -->
+                <button onclick="toggleTheme()" class="bg-theme-card border border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-hover p-2 rounded transition-all shadow-sm flex items-center justify-center" title="Toggle Theme">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                </button>
+
+                <!-- AI Assistant Trigger Button -->
+                <button onclick="toggleAiAssistant()" class="bg-emerald-600 hover:bg-emerald-500 text-white p-2 sm:px-3 sm:py-2 text-xs font-bold uppercase tracking-wider rounded transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20" title="Gemini AI">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> <span class="hidden sm:inline">Gemini AI</span>
+                </button>
+                
+                <button onclick="openAddOutfitModal()" class="bg-theme-accent hover:opacity-80 text-theme-accent-fg p-2 sm:px-4 sm:py-2 text-xs font-bold uppercase tracking-wider rounded transition flex items-center gap-2 shadow-lg shadow-theme-accent/5" title="New Style">
+                    <i data-lucide="plus" class="w-4 h-4"></i> <span class="hidden sm:inline">New Style</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Sub-Nav with Active State Sync -->
+    <div class="md:hidden flex border-b border-theme-border bg-theme-card overflow-x-auto p-2 gap-2 scrollbar-none transition-colors duration-300">
+        <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mobile-nav-btn px-3 py-1.5 text-xs font-semibold uppercase rounded whitespace-nowrap bg-theme-accent text-theme-accent-fg transition-all">Dashboard</button>
+        <button onclick="switchTab('master')" id="mob-nav-master" class="mobile-nav-btn px-3 py-1.5 text-xs font-semibold uppercase rounded whitespace-nowrap text-theme-muted transition-all">Master Matrix</button>
+        <button onclick="switchTab('analytics')" id="mob-nav-analytics" class="mobile-nav-btn px-3 py-1.5 text-xs font-semibold uppercase rounded whitespace-nowrap text-theme-muted transition-all">Analytics</button>
+        <button onclick="switchTab('manage')" id="mob-nav-manage" class="mobile-nav-btn px-3 py-1.5 text-xs font-semibold uppercase rounded whitespace-nowrap text-theme-muted transition-all">Settings</button>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+
+        <!-- Metrics Overview Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+            <div class="bg-theme-card border border-theme-border p-4 sm:p-5 rounded-xl flex justify-between items-start transition-colors duration-300">
+                <div>
+                    <p class="text-[10px] sm:text-xs uppercase tracking-wider font-mono text-theme-muted">Total Stock Units</p>
+                    <h3 id="stat-total-stock" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">0</h3>
+                </div>
+                <div class="p-2 bg-theme-input border border-theme-input-border rounded">
+                    <i data-lucide="boxes" class="w-4 h-4 sm:w-5 sm:h-5 text-theme-text"></i>
+                </div>
+            </div>
+
+            <div class="bg-theme-card border border-theme-border p-4 sm:p-5 rounded-xl flex justify-between items-start transition-colors duration-300">
+                <div>
+                    <p class="text-[10px] sm:text-xs uppercase tracking-wider font-mono text-theme-muted">Outfit Styles</p>
+                    <h3 id="stat-total-outfits" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">0</h3>
+                </div>
+                <div class="p-2 bg-theme-input border border-theme-input-border rounded">
+                    <i data-lucide="shirt" class="w-4 h-4 sm:w-5 sm:h-5 text-theme-text"></i>
+                </div>
+            </div>
+
+            <div class="bg-theme-card border border-theme-border p-4 sm:p-5 rounded-xl flex justify-between items-start transition-colors duration-300">
+                <div>
+                    <p class="text-[10px] sm:text-xs uppercase tracking-wider font-mono text-theme-muted">Active SKUs</p>
+                    <h3 id="stat-total-skus" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">0</h3>
+                </div>
+                <div class="p-2 bg-theme-input border border-theme-input-border rounded">
+                    <i data-lucide="tags" class="w-4 h-4 sm:w-5 sm:h-5 text-theme-text"></i>
+                </div>
+            </div>
+
+            <div class="bg-theme-card border border-theme-border p-4 sm:p-5 rounded-xl flex justify-between items-start transition-colors duration-300">
+                <div>
+                    <p class="text-[10px] sm:text-xs uppercase tracking-wider font-mono text-theme-muted">Low Stock Alerts</p>
+                    <h3 id="stat-low-stock" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 text-amber-600 dark:text-amber-400">0</h3>
+                </div>
+                <div class="p-2 bg-amber-500/10 border border-amber-500/20 rounded">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="tab-view space-y-6 sm:space-y-8">
+            <!-- Master Inventory Banner Card -->
+            <div onclick="switchTab('master')" class="group cursor-pointer relative overflow-hidden rounded-2xl border-2 border-transparent hover:border-theme-accent bg-gradient-to-r from-theme-input via-theme-card to-theme-base p-5 sm:p-8 transition-all duration-300 shadow-xl">
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-accent/10 border border-theme-accent/20 text-[10px] sm:text-xs font-mono tracking-widest text-theme-text uppercase mb-2 sm:mb-3 transition-colors duration-300">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span> Complete System Overview
+                        </div>
+                        <h2 class="text-xl sm:text-3xl font-extrabold uppercase tracking-wider text-theme-text">MASTER INVENTORY MATRIX CHART</h2>
+                        <p class="text-theme-muted text-xs sm:text-sm mt-1 sm:mt-2 max-w-xl transition-colors duration-300">
+                            Access all size & color variations across every outfit in a single structured grid. Rapidly modify quantities directly.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold uppercase tracking-widest text-theme-text group-hover:translate-x-1 transition-transform flex items-center gap-2 bg-theme-accent text-theme-accent-fg px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg">
+                            Open Master Matrix <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                </div>
+                <div class="absolute -right-10 -bottom-10 text-theme-text/5 font-black text-8xl sm:text-9xl pointer-events-none select-none tracking-tighter transition-colors duration-300">
+                    SRYN
+                </div>
+            </div>
+
+            <!-- Outfits Section Title & Quick Filter -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-theme-border pb-4 transition-colors duration-300">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold uppercase tracking-wider">OUTFIT VARIATIONS COLLECTION</h2>
+                    <p class="text-[11px] sm:text-xs text-theme-muted">Click any box to inspect size/color breakdown and update manual stock</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative w-full sm:w-auto">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-theme-muted"></i>
+                        <input type="text" id="outfit-search" oninput="renderDashboardGrid()" placeholder="Filter outfit name..." class="bg-theme-input border border-theme-border text-theme-text text-xs rounded-lg pl-9 pr-4 py-2 focus:outline-none focus:border-theme-accent w-full sm:w-64 transition-colors duration-300">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Outfit Grid Boxes -->
+            <div id="outfits-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <!-- Dynamic outfit boxes rendered via JavaScript -->
+            </div>
+        </section>
+
+        <!-- VIEW 2: MASTER INVENTORY MATRIX TABLE -->
+        <section id="view-master" class="tab-view hidden space-y-4 sm:space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border transition-colors duration-300">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold uppercase tracking-wider">Master Inventory Grid</h2>
+                    <p class="text-xs text-theme-muted">Modify values directly inside cells. Numbers save automatically to cached inventory memory.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <select id="master-filter-outfit" onchange="renderMasterTable()" class="bg-theme-input border border-theme-border text-xs rounded-lg px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent transition-colors duration-300 flex-grow sm:flex-grow-0">
+                        <option value="ALL">All Outfit Variations</option>
+                    </select>
+                    <select id="master-filter-color" onchange="renderMasterTable()" class="bg-theme-input border border-theme-border text-xs rounded-lg px-3 py-2 text-theme-text focus:outline-none focus:border-theme-accent transition-colors duration-300 flex-grow sm:flex-grow-0">
+                        <option value="ALL">All Colors</option>
+                    </select>
+                    <button onclick="exportToCSV()" class="bg-theme-input hover:bg-theme-hover text-theme-text px-3 py-2 text-xs font-semibold rounded border border-theme-input-border flex items-center justify-center gap-2 transition-colors duration-300 w-full sm:w-auto">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Master Table with Touch Hints -->
+            <div class="text-[11px] sm:hidden text-theme-muted font-mono flex items-center gap-1.5 px-1">
+                <i data-lucide="move-horizontal" class="w-3.5 h-3.5 animate-pulse"></i> Swipe horizontally to view all sizes
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-theme-border bg-theme-card transition-colors duration-300 shadow-sm">
+                <table class="w-full min-w-[700px] text-left text-xs">
+                    <thead class="bg-theme-input/90 uppercase font-mono text-theme-muted border-b border-theme-border sticky top-0 z-10 transition-colors duration-300">
+                        <tr>
+                            <th class="p-3 sm:p-4">Outfit Variation</th>
+                            <th class="p-3 sm:p-4">Color</th>
+                            <th class="p-3 sm:p-4 text-center">XS</th>
+                            <th class="p-3 sm:p-4 text-center">S</th>
+                            <th class="p-3 sm:p-4 text-center">M</th>
+                            <th class="p-3 sm:p-4 text-center">L</th>
+                            <th class="p-3 sm:p-4 text-center">XL</th>
+                            <th class="p-3 sm:p-4 text-center">2XL</th>
+                            <th class="p-3 sm:p-4 text-center">3XL</th>
+                            <th class="p-3 sm:p-4 text-center">4XL</th>
+                            <th class="p-3 sm:p-4 text-right">Row Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="master-table-body" class="divide-y divide-theme-border/50">
+                        <!-- Rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VIEW 3: ANALYTICS & CHARTS -->
+        <section id="view-analytics" class="tab-view hidden space-y-6">
+            <div class="border-b border-theme-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-300">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold uppercase tracking-wider">Inventory Intelligence & Analytics</h2>
+                    <p class="text-xs text-theme-muted">Visual breakdown of stock volume across variations, size ratios, and restock priorities.</p>
+                </div>
+                <button onclick="generateAiInventoryInsight()" id="ai-insight-btn" class="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Generate Gemini Stock Intelligence Report
+                </button>
+            </div>
+
+            <!-- AI Insight Banner Box -->
+            <div id="ai-insight-container" class="hidden bg-gradient-to-br from-violet-950/40 via-theme-card to-indigo-950/30 border border-violet-500/30 p-4 sm:p-6 rounded-2xl space-y-3 relative overflow-hidden shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-violet-400 font-mono text-xs uppercase tracking-widest font-bold truncate">
+                        <i data-lucide="bot" class="w-4 h-4 flex-shrink-0"></i> Gemini 3 Flash Executive Stock Analysis
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button onclick="playAiVoiceSummary()" id="voice-play-btn" class="bg-violet-600/30 hover:bg-violet-600/50 text-violet-200 px-3 py-1.5 rounded text-xs font-mono flex items-center gap-1.5 border border-violet-500/40 transition">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Aloud
+                        </button>
+                        <button onclick="document.getElementById('ai-insight-container').classList.add('hidden')" class="text-theme-muted hover:text-theme-text p-1">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="ai-insight-content" class="text-xs sm:text-sm text-theme-text leading-relaxed font-sans">
+                    Generating analysis...
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 1: Stock by Outfit -->
+                <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 transition-colors duration-300">
+                    <h3 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4"></i> Stock Units per Outfit Style
+                    </h3>
+                    <div class="h-60 sm:h-64">
+                        <canvas id="chart-outfits"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Size Distribution -->
+                <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 transition-colors duration-300">
+                    <h3 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-4 h-4"></i> Global Size Breakdown
+                    </h3>
+                    <div class="h-60 sm:h-64 flex justify-center">
+                        <canvas id="chart-sizes"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Low Stock Table -->
+            <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 transition-colors duration-300">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i> Re-stock Alert List (&lt; 10 Units)
+                    </h3>
+                    <span id="low-stock-count-badge" class="text-xs bg-amber-500/20 text-amber-700 dark:text-amber-300 font-mono px-2 py-1 rounded">0 items</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[500px] text-left text-xs">
+                        <thead class="bg-theme-input font-mono text-theme-muted uppercase border-b border-theme-border transition-colors duration-300">
+                            <tr>
+                                <th class="p-3">Outfit</th>
+                                <th class="p-3">Color</th>
+                                <th class="p-3">Size</th>
+                                <th class="p-3">Current Stock</th>
+                                <th class="p-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="low-stock-table-body" class="divide-y divide-theme-border/40">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: CATALOG & COLOR MANAGEMENT -->
+        <section id="view-manage" class="tab-view hidden space-y-6">
+            <div class="border-b border-theme-border pb-4 transition-colors duration-300">
+                <h2 class="text-lg sm:text-xl font-bold uppercase tracking-wider">Catalog Configuration</h2>
+                <p class="text-xs text-theme-muted">Rename outfits, add new variations, and customize active color options per outfit style.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Add New Outfit Box -->
+                <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 transition-colors duration-300">
+                    <h3 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Add New Outfit
+                    </h3>
+                    <form onsubmit="handleCreateOutfit(event)" class="space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-mono text-theme-muted uppercase">Outfit Name</label>
+                                <button type="button" onclick="aiSuggestOutfitName()" class="text-[10px] text-violet-500 dark:text-violet-400 font-mono hover:underline flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i> AI Suggest
+                                </button>
+                            </div>
+                            <input type="text" id="new-outfit-name" required placeholder="e.g. SRYN Oversized Hoodie" class="w-full bg-theme-input border border-theme-border text-theme-text rounded p-2.5 text-xs focus:outline-none focus:border-theme-accent transition-colors duration-300">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-mono text-theme-muted uppercase mb-2">Assign Initial Colors</label>
+                            <div id="new-outfit-colors-select" class="grid grid-cols-2 gap-2 text-xs">
+                                <!-- Colors dynamically inserted -->
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-theme-accent text-theme-accent-fg font-bold uppercase py-2.5 rounded text-xs hover:opacity-80 transition">
+                            Create Outfit Variation
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Global Color Palette Management -->
+                <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 transition-colors duration-300">
+                    <h3 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="palette" class="w-4 h-4"></i> Global Color Palette
+                    </h3>
+                    <form onsubmit="handleCreateColor(event)" class="flex gap-2">
+                        <input type="text" id="new-color-name" required placeholder="New color (e.g. Maroon)" class="flex-grow bg-theme-input border border-theme-border text-theme-text rounded p-2 text-xs focus:outline-none focus:border-theme-accent transition-colors duration-300">
+                        <button type="submit" class="bg-theme-accent text-theme-accent-fg px-4 font-bold text-xs uppercase rounded hover:opacity-80">
+                            Add
+                        </button>
+                    </form>
+
+                    <div class="space-y-2 mt-4">
+                        <p class="text-xs font-mono text-theme-muted uppercase">Existing Colors:</p>
+                        <div id="global-colors-list" class="flex flex-wrap gap-2">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Existing Outfits Manager -->
+                <div class="bg-theme-card p-4 sm:p-6 rounded-xl border border-theme-border space-y-4 lg:col-span-1 transition-colors duration-300">
+                    <h3 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i> Manage & Rename Styles
+                    </h3>
+                    <div id="manage-outfits-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: Outfit Stock Detail & Manual Editor -->
+    <div id="modal-detail" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-theme-card border border-theme-border w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col max-h-[92vh] transition-colors duration-300 shadow-2xl">
+            <!-- Header -->
+            <div class="p-4 sm:p-6 border-b border-theme-border flex items-center justify-between bg-theme-input/50 transition-colors duration-300">
+                <div class="min-w-0">
+                    <span class="text-[10px] sm:text-xs font-mono uppercase text-theme-muted tracking-widest">Variation Stock Editor</span>
+                    <h2 id="modal-outfit-title" class="text-lg sm:text-2xl font-extrabold uppercase tracking-wider truncate">SRYN Outfit</h2>
+                </div>
+                <button onclick="closeModal()" class="p-2 hover:bg-theme-hover rounded-lg text-theme-muted hover:text-theme-text transition-colors duration-300 flex-shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-grow">
+                <!-- Quick Stats inside modal -->
+                <div class="flex flex-wrap gap-4 text-xs font-mono bg-theme-input p-3 sm:p-4 rounded-xl border border-theme-input-border transition-colors duration-300">
+                    <div>
+                        <span class="text-theme-muted">TOTAL OUTSIDE STOCK:</span>
+                        <span id="modal-outfit-total" class="font-bold text-theme-text ml-2 text-sm sm:text-base">0</span>
+                    </div>
+                    <div class="border-r border-theme-input-border hidden sm:block"></div>
+                    <div>
+                        <span class="text-theme-muted">COLORS:</span>
+                        <span id="modal-outfit-color-count" class="font-bold text-theme-text ml-2">0</span>
+                    </div>
+                </div>
+
+                <!-- Colors List Matrix for this Outfit -->
+                <div class="space-y-4 sm:space-y-6" id="modal-matrix-container">
+                    <!-- Matrix rendered dynamically per color -->
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-3 sm:p-4 border-t border-theme-border bg-theme-input/80 flex flex-col sm:flex-row justify-between items-center gap-3 transition-colors duration-300">
+                <button onclick="openColorAssignSubModal()" class="text-xs font-semibold text-theme-muted hover:text-theme-text flex items-center gap-1">
+                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Edit Colors for this Outfit
+                </button>
+                <button onclick="closeModal()" class="w-full sm:w-auto bg-theme-accent text-theme-accent-fg font-bold uppercase text-xs px-6 py-2.5 rounded hover:opacity-80">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Color Assignment Manager for Specific Outfit -->
+    <div id="modal-assign-colors" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-theme-card border border-theme-border w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4 transition-colors duration-300 shadow-2xl">
+            <h3 class="text-base sm:text-lg font-bold uppercase">Assign Colors to <span id="assign-outfit-name"></span></h3>
+            <p class="text-xs text-theme-muted">Check or uncheck colors to enable/disable them for this specific style.</p>
+            
+            <div id="assign-colors-checkboxes" class="space-y-2 max-h-60 overflow-y-auto font-mono text-xs pr-1">
+                <!-- Checkboxes dynamically added -->
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-theme-border">
+                <button onclick="closeColorAssignSubModal()" class="bg-theme-accent text-theme-accent-fg font-bold text-xs uppercase px-5 py-2.5 rounded">Save & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL (Replaces confirm()) -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-theme-card border border-theme-border w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-2xl">
+            <h3 id="confirm-title" class="text-base font-bold uppercase tracking-wider">Confirm Action</h3>
+            <p id="confirm-message" class="text-xs text-theme-muted leading-relaxed">Are you sure?</p>
+            <div class="flex justify-end gap-2 pt-2 border-t border-theme-border">
+                <button onclick="resolveConfirm(false)" class="bg-theme-input hover:bg-theme-hover text-theme-text text-xs font-semibold px-4 py-2 rounded">Cancel</button>
+                <button id="confirm-btn-yes" onclick="resolveConfirm(true)" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold uppercase px-4 py-2 rounded">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI ASSISTANT SLIDER DRAWER -->
+    <div id="ai-drawer" class="fixed inset-y-0 right-0 z-50 w-full sm:w-96 bg-theme-card border-l border-theme-border shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-4 border-b border-theme-border flex items-center justify-between bg-theme-input/50">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-violet-600/20 text-violet-500 flex items-center justify-center">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider">Gemini Inventory Assistant</h3>
+                    <p class="text-[10px] font-mono text-theme-muted">Powered by gemini-3-flash-preview</p>
+                </div>
+            </div>
+            <button onclick="toggleAiAssistant()" class="p-1.5 hover:bg-theme-hover rounded text-theme-muted hover:text-theme-text">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div id="ai-chat-messages" class="flex-grow p-4 overflow-y-auto space-y-3 font-sans text-xs">
+            <div class="bg-theme-input p-3 rounded-xl border border-theme-border space-y-1">
+                <p class="font-bold text-violet-500 uppercase tracking-wide text-[10px]">Gemini AI Bot</p>
+                <p class="text-theme-text">Hello! I have live access to your SRYN Cloth inventory data. Ask me anything like *"Which styles have low stock?"*, *"Suggest restock quantities for Polo variations"*, or click below for quick prompts.</p>
+            </div>
+        </div>
+
+        <div class="p-3 bg-theme-input border-t border-theme-border space-y-2">
+            <div class="flex flex-wrap gap-1.5">
+                <button onclick="sendQuickPrompt('What are our top 3 most stocked outfits?')" class="text-[10px] bg-theme-card hover:bg-theme-hover border border-theme-border px-2 py-1 rounded font-mono text-theme-muted">Top 3 Stock</button>
+                <button onclick="sendQuickPrompt('List all items with fewer than 10 units')" class="text-[10px] bg-theme-card hover:bg-theme-hover border border-theme-border px-2 py-1 rounded font-mono text-theme-muted">Low Stock List</button>
+                <button onclick="sendQuickPrompt('Summarize total valuation & sizes')" class="text-[10px] bg-theme-card hover:bg-theme-hover border border-theme-border px-2 py-1 rounded font-mono text-theme-muted">Size Breakdown</button>
+            </div>
+            <form onsubmit="handleAiChatSubmit(event)" class="flex gap-2">
+                <input type="text" id="ai-chat-input" placeholder="Ask Gemini about inventory..." class="flex-grow bg-theme-base border border-theme-border text-theme-text text-xs rounded px-3 py-2 focus:outline-none focus:border-violet-500 font-sans">
+                <button type="submit" class="bg-violet-600 hover:bg-violet-500 text-white px-3 py-2 rounded text-xs font-bold flex-shrink-0">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // GLOBAL DATA STRUCTURE & DEFAULT STATE
+        const DEFAULT_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
+        const DEFAULT_GLOBAL_COLORS = ['Black', 'White', 'Red', 'Yellow', 'Blue', 'Grey', 'Green'];
+        
+        const INITIAL_OUTFITS = [
+            { id: 'o1', name: 'SRYN Polo Regular', colors: ['Black', 'White', 'Red', 'Yellow', 'Blue', 'Grey'] },
+            { id: 'o2', name: 'SRYN Slim Fit', colors: ['Black', 'White', 'Blue', 'Grey', 'Green'] },
+            { id: 'o3', name: 'SRYN Polo stripes', colors: ['Black', 'White', 'Red', 'Yellow'] },
+            { id: 'o4', name: 'SRYN Princess', colors: ['White', 'Red', 'Yellow', 'Green'] },
+            { id: 'o5', name: 'SRYN Teena', colors: ['Black', 'White', 'Grey', 'Green'] },
+            { id: 'o6', name: 'SRYN Smart Pocket', colors: ['Black', 'Grey', 'Blue', 'Yellow'] },
+            { id: 'o7', name: 'SRYN Chico', colors: ['Black', 'White', 'Red', 'Grey'] },
+            { id: 'o8', name: 'SRYN Kids', colors: ['White', 'Yellow', 'Blue', 'Green'] },
+            { id: 'o9', name: 'Demo 1', colors: ['White', 'Black'] }
+        ];
+
+        // Persistent State Holders
+        let outfits = [];
+        let globalColors = [];
+        let stockData = {};
+        let currentEditingOutfitId = null;
+        let confirmCallback = null;
+
+        // Initialize Data
+        function initData() {
+            const savedOutfits = localStorage.getItem('sryn_outfits');
+            const savedColors = localStorage.getItem('sryn_colors');
+            const savedStock = localStorage.getItem('sryn_stock');
+
+            outfits = savedOutfits ? JSON.parse(savedOutfits) : INITIAL_OUTFITS;
+            globalColors = savedColors ? JSON.parse(savedColors) : DEFAULT_GLOBAL_COLORS;
+            stockData = savedStock ? JSON.parse(savedStock) : generateSampleStock();
+
+            saveData();
+            refreshUI();
+        }
+
+        // Initialize Theme Toggle Icon
+        function initThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const iconElement = document.getElementById('theme-icon');
+            if (iconElement) {
+                iconElement.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        // Toggle Dark/Light Theme
+        function toggleTheme() {
+            const htmlElement = document.documentElement;
+            htmlElement.classList.toggle('dark');
+            const isDark = htmlElement.classList.contains('dark');
+            
+            localStorage.setItem('sryn_theme', isDark ? 'dark' : 'light');
+            
+            const iconElement = document.getElementById('theme-icon');
+            if (iconElement) {
+                iconElement.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+
+            renderAnalyticsCharts();
+        }
+
+        function saveData() {
+            localStorage.setItem('sryn_outfits', JSON.stringify(outfits));
+            localStorage.setItem('sryn_colors', JSON.stringify(globalColors));
+            localStorage.setItem('sryn_stock', JSON.stringify(stockData));
+        }
+
+        function generateSampleStock() {
+            const mock = {};
+            INITIAL_OUTFITS.forEach(outfit => {
+                outfit.colors.forEach(color => {
+                    DEFAULT_SIZES.forEach(size => {
+                        const key = `${outfit.id}_${color}_${size}`;
+                        mock[key] = Math.floor(Math.random() * 25) + 2; 
+                    });
+                });
+            });
+            return mock;
+        }
+
+        function getStock(outfitId, color, size) {
+            const key = `${outfitId}_${color}_${size}`;
+            return stockData[key] !== undefined ? stockData[key] : 0;
+        }
+
+        function setStock(outfitId, color, size, value) {
+            const val = Math.max(0, parseInt(value) || 0);
+            const key = `${outfitId}_${color}_${size}`;
+            stockData[key] = val;
+            saveData();
+            updateHeaderStats();
+            
+            if (currentEditingOutfitId === outfitId) {
+                renderModalContent();
+            }
+        }
+
+        function adjustStock(outfitId, color, size, delta) {
+            const current = getStock(outfitId, color, size);
+            setStock(outfitId, color, size, current + delta);
+        }
+
+        function getOutfitTotalStock(outfitId) {
+            const outfit = outfits.find(o => o.id === outfitId);
+            if (!outfit) return 0;
+            let total = 0;
+            outfit.colors.forEach(color => {
+                DEFAULT_SIZES.forEach(size => {
+                    total += getStock(outfitId, color, size);
+                });
+            });
+            return total;
+        }
+
+        function getOverallStockTotal() {
+            return Object.values(stockData).reduce((a, b) => a + b, 0);
+        }
+
+        function getActiveSKUsCount() {
+            let skus = 0;
+            outfits.forEach(o => {
+                skus += (o.colors.length * DEFAULT_SIZES.length);
+            });
+            return skus;
+        }
+
+        function getLowStockCount() {
+            let count = 0;
+            outfits.forEach(o => {
+                o.colors.forEach(c => {
+                    DEFAULT_SIZES.forEach(s => {
+                        if (getStock(o.id, c, s) < 10) count++;
+                    });
+                });
+            });
+            return count;
+        }
+
+        function refreshUI() {
+            updateHeaderStats();
+            renderDashboardGrid();
+            renderMasterTable();
+            renderAnalyticsCharts();
+            renderCatalogManagement();
+            populateMasterFilters();
+            lucide.createIcons();
+        }
+
+        function updateHeaderStats() {
+            document.getElementById('stat-total-stock').innerText = getOverallStockTotal().toLocaleString();
+            document.getElementById('stat-total-outfits').innerText = outfits.length;
+            document.getElementById('stat-total-skus').innerText = getActiveSKUsCount();
+            document.getElementById('stat-low-stock').innerText = getLowStockCount();
+        }
+
+        function renderDashboardGrid() {
+            const grid = document.getElementById('outfits-grid');
+            const searchTerm = (document.getElementById('outfit-search')?.value || '').toLowerCase();
+            
+            const filteredOutfits = outfits.filter(o => o.name.toLowerCase().includes(searchTerm));
+            
+            grid.innerHTML = filteredOutfits.map(outfit => {
+                const totalStock = getOutfitTotalStock(outfit.id);
+                const colorBadges = outfit.colors.map(c => `
+                    <span class="inline-block w-3 h-3 rounded-full border border-gray-400 dark:border-neutral-700 shadow-sm flex-shrink-0" style="background-color: ${getColorHex(c)}" title="${c}"></span>
+                `).join('');
+
+                return `
+                    <div onclick="openOutfitDetailModal('${outfit.id}')" class="group bg-theme-card hover:bg-theme-hover border border-theme-border hover:border-theme-accent p-4 sm:p-6 rounded-xl transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden shadow-md">
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="text-[10px] font-mono tracking-widest uppercase bg-theme-input border border-theme-input-border text-theme-muted px-2 py-0.5 rounded transition-colors duration-300">
+                                    ID: ${outfit.id.toUpperCase()}
+                                </span>
+                                <div class="flex flex-wrap items-center gap-1.5 max-w-[150px] justify-end">
+                                    ${colorBadges}
+                                </div>
+                            </div>
+                            
+                            <h3 class="text-base sm:text-xl font-black uppercase tracking-wider text-theme-text group-hover:text-amber-600 dark:group-hover:text-amber-200 transition-colors truncate">
+                                ${outfit.name}
+                            </h3>
+
+                            <p class="text-[11px] sm:text-xs text-theme-muted font-mono">
+                                ${outfit.colors.length} Colors • 8 Sizes
+                            </p>
+                        </div>
+
+                        <div class="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-theme-border/60 flex items-center justify-between transition-colors duration-300">
+                            <div>
+                                <span class="text-[10px] uppercase font-mono text-theme-muted block">Available Stock</span>
+                                <span class="text-xl sm:text-2xl font-black font-mono">${totalStock} <span class="text-xs font-normal text-theme-muted">pcs</span></span>
+                            </div>
+                            <span class="text-xs font-bold uppercase tracking-wider bg-theme-accent text-theme-accent-fg px-3 py-1.5 rounded opacity-90 group-hover:opacity-100 transition shadow-sm">
+                                Edit Stock
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        function getColorHex(colorName) {
+            const map = {
+                'Black': '#000000',
+                'White': '#ffffff',
+                'Red': '#ef4444',
+                'Yellow': '#eab308',
+                'Blue': '#3b82f6',
+                'Grey': '#6b7280',
+                'Green': '#22c55e'
+            };
+            return map[colorName] || '#a1a1aa';
+        }
+
+        function populateMasterFilters() {
+            const outfitSelect = document.getElementById('master-filter-outfit');
+            const colorSelect = document.getElementById('master-filter-color');
+
+            outfitSelect.innerHTML = '<option value="ALL">All Outfit Variations</option>' + 
+                outfits.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+
+            colorSelect.innerHTML = '<option value="ALL">All Colors</option>' + 
+                globalColors.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function renderMasterTable() {
+            const tbody = document.getElementById('master-table-body');
+            const selectedOutfit = document.getElementById('master-filter-outfit').value;
+            const selectedColor = document.getElementById('master-filter-color').value;
+
+            let rowsHtml = '';
+
+            outfits.forEach(outfit => {
+                if (selectedOutfit !== 'ALL' && outfit.id !== selectedOutfit) return;
+
+                outfit.colors.forEach(color => {
+                    if (selectedColor !== 'ALL' && color !== selectedColor) return;
+
+                    let rowTotal = 0;
+                    const sizeCells = DEFAULT_SIZES.map(size => {
+                        const stock = getStock(outfit.id, color, size);
+                        rowTotal += stock;
+                        const isLow = stock < 10;
+                        return `
+                            <td class="p-2 text-center">
+                                <input type="number" value="${stock}" min="0"
+                                    onchange="setStock('${outfit.id}', '${color}', '${size}', this.value)"
+                                    class="w-12 sm:w-14 text-center bg-theme-input border ${isLow ? 'border-amber-500/60 text-amber-600 dark:text-amber-300' : 'border-theme-border text-theme-text'} rounded py-1.5 font-mono text-xs focus:outline-none focus:border-theme-accent transition-colors duration-300">
+                            </td>
+                        `;
+                    }).join('');
+
+                    rowsHtml += `
+                        <tr class="hover:bg-theme-hover transition-colors duration-200">
+                            <td class="p-3 sm:p-4 font-bold text-theme-text uppercase tracking-wider whitespace-nowrap">${outfit.name}</td>
+                            <td class="p-3 sm:p-4 font-mono whitespace-nowrap flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full border border-gray-400 dark:border-neutral-700 shadow-sm flex-shrink-0" style="background-color: ${getColorHex(color)}"></span>
+                                ${color}
+                            </td>
+                            ${sizeCells}
+                            <td class="p-3 sm:p-4 text-right font-mono font-bold text-sm text-amber-600 dark:text-amber-200 whitespace-nowrap">${rowTotal}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="11" class="p-6 text-center text-theme-muted">No variations found matching filters.</td></tr>';
+        }
+
+        function openOutfitDetailModal(outfitId) {
+            currentEditingOutfitId = outfitId;
+            renderModalContent();
+            document.getElementById('modal-detail').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-detail').classList.add('hidden');
+            currentEditingOutfitId = null;
+            refreshUI();
+        }
+
+        function renderModalContent() {
+            const outfit = outfits.find(o => o.id === currentEditingOutfitId);
+            if (!outfit) return;
+
+            document.getElementById('modal-outfit-title').innerText = outfit.name;
+            document.getElementById('modal-outfit-total').innerText = getOutfitTotalStock(outfit.id);
+            document.getElementById('modal-outfit-color-count').innerText = outfit.colors.length;
+
+            const container = document.getElementById('modal-matrix-container');
+
+            container.innerHTML = outfit.colors.map(color => {
+                const sizeInputs = DEFAULT_SIZES.map(size => {
+                    const count = getStock(outfit.id, color, size);
+                    return `
+                        <div class="bg-theme-input p-2 sm:p-3 rounded-lg border border-theme-input-border text-center flex flex-col justify-between transition-colors duration-300">
+                            <span class="text-[10px] font-mono text-theme-muted uppercase">${size}</span>
+                            <div class="my-1.5 flex items-center justify-center gap-1">
+                                <button onclick="adjustStock('${outfit.id}', '${color}', '${size}', -1)" class="w-6 h-6 bg-theme-card hover:bg-theme-hover border border-theme-input-border rounded text-xs font-bold text-theme-text transition-colors duration-300 flex items-center justify-center">-</button>
+                                <input type="number" value="${count}" min="0" onchange="setStock('${outfit.id}', '${color}', '${size}', this.value)" 
+                                    class="w-10 sm:w-12 text-center bg-theme-base border border-theme-border text-theme-text rounded font-mono text-xs py-1 focus:outline-none focus:border-theme-accent transition-colors duration-300">
+                                <button onclick="adjustStock('${outfit.id}', '${color}', '${size}', 1)" class="w-6 h-6 bg-theme-card hover:bg-theme-hover border border-theme-input-border rounded text-xs font-bold text-theme-text transition-colors duration-300 flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-theme-card p-3 sm:p-4 rounded-xl border border-theme-border space-y-3 transition-colors duration-300">
+                        <div class="flex items-center gap-2 border-b border-theme-border pb-2">
+                            <span class="w-3 h-3 rounded-full border border-gray-400 dark:border-neutral-700 shadow-sm flex-shrink-0" style="background-color: ${getColorHex(color)}"></span>
+                            <h4 class="font-bold text-xs sm:text-sm uppercase tracking-wider">${color} Variation</h4>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                            ${sizeInputs}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openColorAssignSubModal() {
+            const outfit = outfits.find(o => o.id === currentEditingOutfitId);
+            if (!outfit) return;
+
+            document.getElementById('assign-outfit-name').innerText = outfit.name;
+            const checkboxesContainer = document.getElementById('assign-colors-checkboxes');
+
+            checkboxesContainer.innerHTML = globalColors.map(color => {
+                const isChecked = outfit.colors.includes(color);
+                return `
+                    <label class="flex items-center justify-between p-2.5 bg-theme-input border border-theme-input-border rounded cursor-pointer hover:bg-theme-hover transition-colors duration-200">
+                        <span class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full border border-gray-400 dark:border-neutral-700 shadow-sm flex-shrink-0" style="background-color: ${getColorHex(color)}"></span>
+                            ${color}
+                        </span>
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleColorForOutfit('${outfit.id}', '${color}')" class="accent-theme-accent h-4 w-4">
+                    </label>
+                `;
+            }).join('');
+
+            document.getElementById('modal-assign-colors').classList.remove('hidden');
+        }
+
+        function closeColorAssignSubModal() {
+            document.getElementById('modal-assign-colors').classList.add('hidden');
+            renderModalContent();
+        }
+
+        function toggleColorForOutfit(outfitId, color) {
+            const outfit = outfits.find(o => o.id === outfitId);
+            if (!outfit) return;
+
+            if (outfit.colors.includes(color)) {
+                outfit.colors = outfit.colors.filter(c => c !== color);
+            } else {
+                outfit.colors.push(color);
+            }
+            saveData();
+        }
+
+        function openAddOutfitModal() {
+            switchTab('manage');
+            const input = document.getElementById('new-outfit-name');
+            if (input) {
+                input.focus();
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function renderCatalogManagement() {
+            const newOutfitColorsContainer = document.getElementById('new-outfit-colors-select');
+            newOutfitColorsContainer.innerHTML = globalColors.map(c => `
+                <label class="flex items-center gap-2 bg-theme-input p-2 rounded border border-theme-border transition-colors duration-300">
+                    <input type="checkbox" value="${c}" checked class="new-outfit-color-checkbox accent-theme-accent">
+                    <span class="truncate">${c}</span>
+                </label>
+            `).join('');
+
+            const globalColorsContainer = document.getElementById('global-colors-list');
+            globalColorsContainer.innerHTML = globalColors.map(c => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-theme-input border border-theme-input-border text-xs font-mono rounded-full transition-colors duration-300">
+                    <span class="w-2 h-2 rounded-full border border-gray-400 dark:border-neutral-700 shadow-sm flex-shrink-0" style="background-color: ${getColorHex(c)}"></span>
+                    ${c}
+                </span>
+            `).join('');
+
+            const manageList = document.getElementById('manage-outfits-list');
+            manageList.innerHTML = outfits.map(o => `
+                <div class="bg-theme-input p-3 rounded-lg border border-theme-input-border flex items-center justify-between gap-2 transition-colors duration-300">
+                    <input type="text" value="${o.name}" onchange="renameOutfit('${o.id}', this.value)" class="bg-theme-base border border-theme-border text-xs px-2.5 py-1.5 rounded text-theme-text font-bold uppercase focus:outline-none focus:border-theme-accent flex-grow transition-colors duration-300">
+                    <button onclick="confirmDeleteOutfit('${o.id}')" class="text-red-500 hover:text-red-400 p-1.5 transition-colors flex-shrink-0" title="Delete Outfit">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function confirmDeleteOutfit(id) {
+            showCustomConfirm(
+                "Remove Style",
+                "Are you sure you want to remove this outfit variation? Stock records will remain in cache.",
+                (confirmed) => {
+                    if (confirmed) {
+                        outfits = outfits.filter(o => o.id !== id);
+                        saveData();
+                        refreshUI();
+                    }
+                }
+            );
+        }
+
+        function showCustomConfirm(title, message, callback) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            confirmCallback = callback;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function resolveConfirm(result) {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+
+        function handleCreateOutfit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-outfit-name').value.trim();
+            const checkedBoxes = document.querySelectorAll('.new-outfit-color-checkbox:checked');
+            const selectedColors = Array.from(checkedBoxes).map(cb => cb.value);
+
+            if (!name) return;
+
+            const newId = 'o' + (Date.now() % 10000);
+            outfits.push({
+                id: newId,
+                name: name,
+                colors: selectedColors.length > 0 ? selectedColors : ['White', 'Black']
+            });
+
+            document.getElementById('new-outfit-name').value = '';
+            saveData();
+            refreshUI();
+        }
+
+        function handleCreateColor(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-color-name');
+            const colorName = input.value.trim();
+            if (!colorName || globalColors.includes(colorName)) return;
+
+            globalColors.push(colorName);
+            input.value = '';
+            saveData();
+            refreshUI();
+        }
+
+        function renameOutfit(id, newName) {
+            const outfit = outfits.find(o => o.id === id);
+            if (outfit && newName.trim()) {
+                outfit.name = newName.trim();
+                saveData();
+                refreshUI();
+            }
+        }
+
+        let outfitChartInstance = null;
+        let sizeChartInstance = null;
+
+        function renderAnalyticsCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const isMobile = window.innerWidth < 768;
+
+            const chartConfig = {
+                barBg: isDark ? '#ffffff' : '#0f172a',
+                text: isDark ? '#a1a1aa' : '#64748b',
+                grid: isDark ? '#27272a' : '#e2e8f0',
+                pieBorder: isDark ? '#09090b' : '#ffffff',
+                pieBg: isDark 
+                    ? ['#18181b', '#27272a', '#3f3f46', '#52525b', '#71717a', '#a1a1aa', '#d4d4d8', '#ffffff']
+                    : ['#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#0f172a']
+            };
+
+            const outfitLabels = outfits.map(o => o.name);
+            const outfitTotals = outfits.map(o => getOutfitTotalStock(o.id));
+
+            const ctx1 = document.getElementById('chart-outfits')?.getContext('2d');
+            if (ctx1) {
+                if (outfitChartInstance) outfitChartInstance.destroy();
+                outfitChartInstance = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: outfitLabels,
+                        datasets: [{
+                            label: 'Total Units',
+                            data: outfitTotals,
+                            backgroundColor: chartConfig.barBg,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: chartConfig.text, font: { size: 10 }, maxRotation: 45 }, grid: { display: false } },
+                            y: { ticks: { color: chartConfig.text }, grid: { color: chartConfig.grid } }
+                        }
+                    }
+                });
+            }
+
+            const sizeTotals = DEFAULT_SIZES.map(size => {
+                let sum = 0;
+                outfits.forEach(o => {
+                    o.colors.forEach(c => {
+                        sum += getStock(o.id, c, size);
+                    });
+                });
+                return sum;
+            });
+
+            const ctx2 = document.getElementById('chart-sizes')?.getContext('2d');
+            if (ctx2) {
+                if (sizeChartInstance) sizeChartInstance.destroy();
+                sizeChartInstance = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: DEFAULT_SIZES,
+                        datasets: [{
+                            data: sizeTotals,
+                            backgroundColor: chartConfig.pieBg,
+                            borderColor: chartConfig.pieBorder,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                position: isMobile ? 'bottom' : 'right', 
+                                labels: { color: chartConfig.text, font: { size: 10 } } 
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderLowStockTable();
+        }
+
+        function renderLowStockTable() {
+            const tbody = document.getElementById('low-stock-table-body');
+            let rowsHtml = '';
+            let lowCount = 0;
+
+            outfits.forEach(o => {
+                o.colors.forEach(c => {
+                    DEFAULT_SIZES.forEach(s => {
+                        const stock = getStock(o.id, c, s);
+                        if (stock < 10) {
+                            lowCount++;
+                            rowsHtml += `
+                                <tr class="hover:bg-theme-hover transition-colors duration-200">
+                                    <td class="p-3 font-bold uppercase whitespace-nowrap">${o.name}</td>
+                                    <td class="p-3 font-mono whitespace-nowrap">${c}</td>
+                                    <td class="p-3 font-mono whitespace-nowrap">${s}</td>
+                                    <td class="p-3 font-mono font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${stock} units</td>
+                                    <td class="p-3 whitespace-nowrap">
+                                        <button onclick="openOutfitDetailModal('${o.id}')" class="text-xs bg-theme-accent text-theme-accent-fg font-bold px-2.5 py-1.5 rounded shadow-sm hover:opacity-80">Restock</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }
+                    });
+                });
+            });
+
+            document.getElementById('low-stock-count-badge').innerText = `${lowCount} items low`;
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="5" class="p-4 text-center text-theme-muted">All variations are sufficiently stocked above 10 units.</td></tr>';
+        }
+
+        function exportToCSV() {
+            let csv = 'Outfit Variation,Color,XS,S,M,L,XL,2XL,3XL,4XL,Total\n';
+            outfits.forEach(o => {
+                o.colors.forEach(c => {
+                    let line = `"${o.name}","${c}"`;
+                    let total = 0;
+                    DEFAULT_SIZES.forEach(s => {
+                        const stock = getStock(o.id, c, s);
+                        total += stock;
+                        line += `,${stock}`;
+                    });
+                    line += `,${total}\n`;
+                    csv += line;
+                });
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `SRYN_Cloth_Inventory_${new Date().toISOString().slice(0,10)}.csv`);
+            a.click();
+        }
+
+        // --- GEMINI API INTEGRATION FEATURES ---
+
+        function toggleAiAssistant() {
+            const drawer = document.getElementById('ai-drawer');
+            drawer.classList.toggle('translate-x-full');
+            lucide.createIcons();
+        }
+
+        async function callGeminiApi(systemPrompt, userPrompt) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        return candidate.content.parts[0].text;
+                    }
+                } catch (err) {
+                    // Suppress for retry
+                }
+                await new Promise(res => setTimeout(res, delay));
+                delay *= 2;
+            }
+            return "Unable to connect to Gemini API right now. Please check your network or try again later.";
+        }
+
+        async function generateAiInventoryInsight() {
+            const container = document.getElementById('ai-insight-container');
+            const contentEl = document.getElementById('ai-insight-content');
+            const btn = document.getElementById('ai-insight-btn');
+
+            container.classList.remove('hidden');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Analyzing Stock...`;
+            lucide.createIcons();
+
+            const snapshot = outfits.map(o => {
+                let outfitTotal = getOutfitTotalStock(o.id);
+                return `- ${o.name}: ${outfitTotal} total units across colors (${o.colors.join(', ')})`;
+            }).join('\n');
+
+            const totalStock = getOverallStockTotal();
+            const lowCount = getLowStockCount();
+
+            const systemPrompt = "You are a world-class apparel supply chain analyst for SRYN Cloth. Provide a sharp, executive 2-paragraph analysis highlighting stock health, top performing inventory styles, and urgent re-stock recommendations based on the provided inventory statistics.";
+            const userPrompt = `Here is our current inventory summary:\nTotal Stock Units: ${totalStock}\nLow Stock Count items (<10): ${lowCount}\nOutfit Breakdown:\n${snapshot}`;
+
+            const responseText = await callGeminiApi(systemPrompt, userPrompt);
+            contentEl.innerText = responseText;
+
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> Generate Gemini Stock Intelligence Report`;
+            lucide.createIcons();
+        }
+
+        async function sendQuickPrompt(promptText) {
+            document.getElementById('ai-chat-input').value = promptText;
+            const event = new Event('submit', { cancelable: true });
+            document.querySelector('#ai-drawer form').dispatchEvent(event);
+        }
+
+        async function handleAiChatSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('ai-chat-input');
+            const messagesContainer = document.getElementById('ai-chat-messages');
+            const query = inputEl.value.trim();
+            if (!query) return;
+
+            messagesContainer.innerHTML += `
+                <div class="bg-violet-600/10 border border-violet-500/20 p-2.5 rounded-xl ml-6 space-y-1">
+                    <p class="font-bold text-theme-text text-[10px] uppercase text-right">You</p>
+                    <p class="text-theme-text text-right">${query}</p>
+                </div>
+            `;
+            inputEl.value = '';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            const loadingId = 'loading-' + Date.now();
+            messagesContainer.innerHTML += `
+                <div id="${loadingId}" class="bg-theme-input p-3 rounded-xl border border-theme-border space-y-1 mr-6">
+                    <p class="font-bold text-violet-500 uppercase tracking-wide text-[10px]">Gemini AI Bot</p>
+                    <p class="text-theme-muted italic flex items-center gap-2"><i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Analyzing inventory data...</p>
+                </div>
+            `;
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            lucide.createIcons();
+
+            let fullInventoryDetails = outfits.map(o => {
+                let details = `Outfit: ${o.name} (ID: ${o.id})\n`;
+                o.colors.forEach(c => {
+                    details += `  Color ${c}: `;
+                    DEFAULT_SIZES.forEach(s => {
+                        details += `${s}:${getStock(o.id, c, s)} `;
+                    });
+                    details += '\n';
+                });
+                return details;
+            }).join('\n');
+
+            const systemPrompt = `You are an expert inventory manager assistant for SRYN Cloth. You have full access to the store stock data below. Answer user questions clearly and concisely using this data.\n\nInventory Data:\n${fullInventoryDetails}`;
+            
+            const aiReply = await callGeminiApi(systemPrompt, query);
+
+            document.getElementById(loadingId).remove();
+            messagesContainer.innerHTML += `
+                <div class="bg-theme-input p-3 rounded-xl border border-theme-border space-y-1 mr-6">
+                    <p class="font-bold text-violet-500 uppercase tracking-wide text-[10px]">Gemini AI Bot</p>
+                    <p class="text-theme-text leading-relaxed">${aiReply}</p>
+                </div>
+            `;
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            lucide.createIcons();
+        }
+
+        async function aiSuggestOutfitName() {
+            const inputEl = document.getElementById('new-outfit-name');
+            inputEl.value = 'Generating...';
+
+            const systemPrompt = "You are a fashion brand naming expert for SRYN Cloth. Output ONLY a creative, trendy apparel style name (e.g. 'SRYN Urban Tactical Hoodie' or 'SRYN Minimalist Linen Shirt'), without quotation marks or extra text.";
+            const userPrompt = "Suggest a new trendy apparel outfit style name.";
+
+            const suggestion = await callGeminiApi(systemPrompt, userPrompt);
+            inputEl.value = suggestion.trim().replace(/['"]+/g, '');
+        }
+
+        async function playAiVoiceSummary() {
+            const textContent = document.getElementById('ai-insight-content').innerText;
+            if (!textContent || textContent.includes('Generating')) return;
+
+            const playBtn = document.getElementById('voice-play-btn');
+            playBtn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Generating Audio...`;
+            lucide.createIcons();
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Say in a professional, upbeat retail manager voice: ${textContent}` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Kore" }
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                    
+                    const binaryString = atob(audioData);
+                    const len = binaryString.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    
+                    const pcmData = bytes.buffer;
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+
+                    playBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i> Playing...`;
+                    audio.onended = () => {
+                        playBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Aloud`;
+                        lucide.createIcons();
+                    };
+                } else {
+                    playBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Aloud`;
+                }
+            } catch (err) {
+                playBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Aloud`;
+            }
+            lucide.createIcons();
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+            
+            // Desktop nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-theme-accent', 'text-theme-accent-fg');
+                btn.classList.add('text-theme-muted');
+            });
+            const activeDesktopBtn = document.getElementById(`nav-${tabId}`);
+            if (activeDesktopBtn) {
+                activeDesktopBtn.classList.add('bg-theme-accent', 'text-theme-accent-fg');
+                activeDesktopBtn.classList.remove('text-theme-muted');
+            }
+
+            // Mobile sub-nav buttons
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-theme-accent', 'text-theme-accent-fg');
+                btn.classList.add('text-theme-muted');
+            });
+            const activeMobileBtn = document.getElementById(`mob-nav-${tabId}`);
+            if (activeMobileBtn) {
+                activeMobileBtn.classList.add('bg-theme-accent', 'text-theme-accent-fg');
+                activeMobileBtn.classList.remove('text-theme-muted');
+                activeMobileBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            if (tabId === 'master') renderMasterTable();
+            if (tabId === 'analytics') renderAnalyticsCharts();
+            if (tabId === 'manage') renderCatalogManagement();
+        }
+
+        window.addEventListener('resize', () => {
+            renderAnalyticsCharts();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initThemeIcon();
+            initData();
+        });
+    </script>
+</body>
+</html>
